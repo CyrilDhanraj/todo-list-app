@@ -1,172 +1,163 @@
 
-/* Basic page design */
-body {
-    font-family: Arial, sans-serif;
-    background-color: #eef4ff;
-    margin: 0;
-    padding: 40px 20px;
+// Get HTML elements
+const taskInput = document.getElementById("taskInput");
+const dueDateInput = document.getElementById("dueDate");
+const addButton = document.getElementById("addButton");
+const taskList = document.getElementById("taskList");
+
+// Get saved tasks from Local Storage
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+// Get today's actual date
+function getToday() {
+    const today = new Date();
+
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
 }
 
-/* Main app container */
-.container {
-    max-width: 500px;
-    margin: 50px auto;
-    background-color: white;
-    padding: 30px;
-    border-radius: 15px;
-    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+// Display all tasks
+function displayTasks() {
+
+    taskList.innerHTML = "";
+
+    tasks.forEach(function(task, index) {
+
+        const listItem = document.createElement("li");
+        const taskDetails = document.createElement("div");
+
+        // Display task name
+        const taskText = document.createElement("span");
+        taskText.textContent = task.text;
+
+        // Display due date
+        const dateText = document.createElement("p");
+        dateText.textContent = task.dueDate
+            ? "Due: " + task.dueDate
+            : "No due date";
+
+        // Display completion status separately
+        const completionText = document.createElement("p");
+
+        if (task.completed) {
+            completionText.textContent = "Completion: Completed";
+            completionText.className = "status-completed";
+            taskText.classList.add("completed");
+        } else {
+            completionText.textContent = "Completion: Not Completed";
+            completionText.className = "status-pending";
+        }
+
+        // Display deadline status
+        const deadlineText = document.createElement("p");
+
+        if (task.dueDate && getToday() > task.dueDate) {
+            deadlineText.textContent = "Deadline: Overdue";
+            deadlineText.className = "status-overdue";
+        } else if (task.dueDate) {
+            deadlineText.textContent = "Deadline: Pending";
+            deadlineText.className = "status-pending";
+        } else {
+            deadlineText.textContent = "Deadline: Not Set";
+            deadlineText.className = "status-pending";
+        }
+
+        // Display completion timing
+        const timingText = document.createElement("p");
+
+        if (task.completed) {
+
+            if (task.completedAt && task.dueDate &&
+                task.completedAt <= task.dueDate) {
+                timingText.textContent = "Completed on time";
+            } else if (task.completedAt && task.dueDate) {
+                timingText.textContent = "Completed late";
+            } else {
+                timingText.textContent = "Completion date unavailable";
+            }
+
+            timingText.className = "status-completed";
+        }
+
+        // Click task name to complete or undo completion
+        taskText.addEventListener("click", function() {
+
+            task.completed = !task.completed;
+
+            if (task.completed) {
+                task.completedAt = getToday();
+            } else {
+                task.completedAt = null;
+            }
+
+            saveTasks();
+        });
+
+        // Create Delete button
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "Delete";
+        deleteButton.classList.add("delete-btn");
+
+        // Delete selected task
+        deleteButton.addEventListener("click", function() {
+            tasks.splice(index, 1);
+            saveTasks();
+        });
+
+        // Add details to task
+        taskDetails.appendChild(taskText);
+        taskDetails.appendChild(dateText);
+        taskDetails.appendChild(completionText);
+        taskDetails.appendChild(deadlineText);
+
+        if (task.completed) {
+            taskDetails.appendChild(timingText);
+        }
+
+        listItem.appendChild(taskDetails);
+        listItem.appendChild(deleteButton);
+
+        taskList.appendChild(listItem);
+    });
 }
 
-/* Main heading */
-h1 {
-    color: #3656a8;
-    text-align: center;
+// Save tasks in Local Storage
+function saveTasks() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+    displayTasks();
 }
 
-/* Description */
-p {
-    color: #777;
-    text-align: center;
-}
+// Add a new task
+addButton.addEventListener("click", function() {
 
-/* Input and button area */
-.input-area {
-    display: flex;
-    gap: 10px;
-    margin-top: 25px;
-}
+    const task = taskInput.value.trim();
+    const dueDate = dueDateInput.value;
 
-/* Input box */
-input {
-    flex: 1;
-    min-width: 0;
-    padding: 12px;
-    border: 1px solid #cbd5ef;
-    border-radius: 8px;
-    font-size: 15px;
-}
+    if (task === "" || dueDate === "") {
+        alert("Please enter a task and select a due date!");
+        return;
+    }
 
-/* Add button */
-button {
-    background-color: #6b63c9;
-    color: white;
-    border: none;
-    padding: 12px 18px;
-    border-radius: 8px;
-    cursor: pointer;
-}
+    if (dueDate < getToday()) {
+        alert("Please select today or a future date!");
+        return;
+    }
 
-/* Button hover effect */
-button:hover {
-    background-color: #5148a8;
-}
+    tasks.push({
+        text: task,
+        dueDate: dueDate,
+        completed: false,
+        completedAt: null
+    });
 
-/* Task list */
-ul {
-    list-style: none;
-    padding: 0;
-    margin-top: 25px;
-}
+    saveTasks();
 
-/* Individual task */
-li {
-    background-color: #f3f5ff;
-    padding: 12px;
-    margin-bottom: 10px;
-    border-radius: 8px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-}
+    taskInput.value = "";
+    dueDateInput.value = "";
+});
 
-/* Completed task */
-.completed {
-    text-decoration: line-through;
-    color: gray;
-}
-
-/* Delete button */
-.delete-btn {
-    background-color: #e76b7b;
-    padding: 7px 12px;
-}
-
-/* Task details */
-li div {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-li p {
-    text-align: left;
-    margin: 0;
-    font-size: 13px;
-}
-
-/* Completed status */
-.status-completed {
-    color: green;
-    font-weight: bold;
-}
-
-/* Pending status */
-.status-pending {
-    color: #356ac3;
-    font-weight: bold;
-}
-
-/* Overdue status */
-.status-overdue {
-    color: #e63946;
-    font-weight: bold;
-}
-
-/* Make task text clickable */
-li span {
-    cursor: pointer;
-}
-
-/* Completion and deadline status */
-.status-completed {
-    color: #168447;
-    font-weight: bold;
-}
-
-.status-pending {
-    color: #356ac3;
-    font-weight: bold;
-}
-
-.status-overdue {
-    color: #e63946;
-    font-weight: bold;
-}
-
-/* Task details spacing */
-li div {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-li p {
-    text-align: left;
-    margin: 0;
-    font-size: 13px;
-}
-
-/* Clickable task name */
-li span {
-    cursor: pointer;
-}
-.task-instruction {
-    font-size: 14px;
-    color: #6b7280;
-    background-color: #f1f4ff;
-    padding: 12px;
-    border-radius: 10px;
-    margin: 15px 0 25px;
-    line-height: 1.6;
-}
+// Display saved tasks when the page opens
+displayTasks();
